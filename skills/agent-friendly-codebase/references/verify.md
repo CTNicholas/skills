@@ -11,7 +11,8 @@ Run these and report the actual numbers:
 4. In a throwaway worktree: scaffold each kind, run the full `check` (it should
    pass), then discard the worktree.
 5. `check-feature` on one feature, and `fix` on a deliberately misformatted
-   file.
+   file. Then change the summary in one `FEATURE.md`: `check` should fail until
+   `fix` has updated the map. Undo it.
 6. Format on edit: feed each configured hook a sample payload pointing at a
    misformatted file, and confirm the file is reformatted.
 7. Two `check-all` runs at once, in two worktrees.

@@ -16,9 +16,10 @@ commit.
   deletes it.
 - **Commands**: name and invoke them the way the repo's task runner expects;
   `toolchains.md` has an invocation table per runner. Wire `typecheck`,
-  `format-check`, `fix`, `lint` (with the current config for now) and the
-  existing tests into `check` now. The rest join `check` in the step that builds
-  them (table below).
+  `format-check`, `lint` and the existing tests into `check` now, and add `fix`
+  as its own command. `lint` uses the current config for now; if the repo has no
+  linter, it joins in 3.3. The rest join `check` in the step that builds them
+  (table below).
 - **Formatter**: if there's none, add the default one. If `format-check` fails
   on the current tree, reformat everything once, in its own commit, so the
   reformat doesn't bury real changes in review.
@@ -38,7 +39,7 @@ The full set of roles:
 | --------------- | -------------------------------------------------------------------------------------------------- | ------------------ |
 | `typecheck`     | types or compilation across the whole project                                                      | 3.0                |
 | `format-check`  | the formatter in check mode                                                                        | 3.0                |
-| `fix`           | formatter write + linter autofix                                                                   | 3.0                |
+| `fix`           | linter autofix, then the feature map's table (from 3.4), then formatter write                      | 3.0                |
 | `lint`          | the linter, with warnings failing                                                                  | 3.0, strict in 3.3 |
 | `dev-local`     | runs the app with its local services, no secrets (if it runs as a process)                         | 3.1                |
 | `test-baseline` | unit and integration tests, and no fewer of them than on the base commit                           | 3.2                |
@@ -114,14 +115,15 @@ Now that tests protect behaviour:
   (file → feature and doc) modes: the docs, the review skill and agents all rely
   on them in place of hand-written tables. Rules and output format:
   `checks-and-scripts.md` §2.
-- Create `FEATURE_MAP.md` next to AGENTS.md (`contract.md` §5), with every
-  planned feature in the "Not yet migrated" table (legacy path → target folder),
-  and the same legacy paths in the checker's config. The checker ignores legacy
-  directories until they're empty.
+- Create `FEATURE_MAP.md` next to AGENTS.md (`contract.md` §5), with an empty
+  Features table between its markers, every planned feature in the "Not yet
+  migrated" table (legacy path → target folder), and the same legacy paths in
+  the checker's config. The checker ignores legacy directories until they're
+  empty.
 - Negative-test every rule: create a violation, confirm it fails with a message
   that says what to do, then remove it.
 - Wire `structure`, `check-feature`, `graph` and `owner`; `structure` joins
-  `check`.
+  `check`, and its `--write-map` mode joins `fix`.
 
 ## 3.5 Migrate feature by feature
 
@@ -138,9 +140,10 @@ checkpoint:
    import its modules directly; only code outside the feature uses the public
    surface. Run `test-baseline --base <commit from 3.2>`: green, and no tests
    lost.
-5. Write the feature's `FEATURE.md` (`contract.md` §4: the one-sentence summary
-   first, then behaviour by sub-feature), and move its row from "Not yet
-   migrated" into its table in `FEATURE_MAP.md`.
+5. Write the feature's `FEATURE.md` (`contract.md` §4: the summary and "Also
+   called" from the plan, then behaviour by sub-feature). Delete its "Not yet
+   migrated" row in `FEATURE_MAP.md`, then run `fix`, which adds it to the
+   Features table.
 6. Apply the comments policy to the moved files. Explanations go to:
    user-observable behaviour → `FEATURE.md`; invariants → a test whose name
    states the invariant; tooling reasons → the config file, or AGENTS.md
@@ -170,8 +173,8 @@ Follow `contract.md`:
 
 - finish `AGENTS.md` (aim for under ~150 lines), linking to `FEATURE_MAP.md` at
   the top
-- finish `FEATURE_MAP.md`: "Also called", the shared code and building-block
-  rows, cross-cutting notes
+- finish `FEATURE_MAP.md`: the shared code and building-block rows,
+  cross-cutting notes
 - nested `AGENTS.md` files for rules that only apply to some paths
 - the worked example, or a follow-up if there's no real change to base it on
 
@@ -183,7 +186,7 @@ lines against the new files to prove nothing was lost.
 
 Its output must pass every check and follow every convention: agents copy
 scaffolded code more than anything else. It takes the feature's one-sentence
-summary, writes `FEATURE.md`, adds the `FEATURE_MAP.md` row, and runs
+summary, writes `FEATURE.md`, rebuilds the map's Features table, and runs
 `format-changed` on every file it writes. Spec in `checks-and-scripts.md` §6.
 
 ## 3.8 Other scripts

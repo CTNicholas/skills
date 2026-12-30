@@ -10,9 +10,9 @@ Read `choosing-structure.md`, then decide everything yourself:
    the language's naming convention. Test each one: could one agent own it for a
    week without editing another feature's folder? Can you describe it in one
    sentence a user would understand? Write that sentence down: it becomes the
-   feature's row in `FEATURE_MAP.md` and the first line of its `FEATURE.md`.
-   Assign every source file to a feature or a layer. Where a file is ambiguous,
-   pick the most likely owner and note it.
+   summary in its `FEATURE.md`, which fills its row in `FEATURE_MAP.md`. Assign
+   every source file to a feature or a layer. Where a file is ambiguous, pick
+   the most likely owner and note it.
 3. **Choose layers** from the ladder entry → composition → features → building
    blocks → core. Drop any layer the repo doesn't need, and name the rest in the
    ecosystem's idiom.

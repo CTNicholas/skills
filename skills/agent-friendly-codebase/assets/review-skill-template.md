@@ -96,7 +96,7 @@ or _suspected_.
 - No new helper that duplicates one in the shared code tables of
   `{{feature map}}`.
 - A new name for a feature that users will see (UI copy, a route, a command) is
-  added to that feature's "Also called" in `{{feature map}}`.
+  on the "Also called" line of that feature's FEATURE.md.
 - FEATURE.md edits describe behaviour. They don't add counts, constants copied
   from code, or a file list.
 - Hotspot files ({{hotspots}}) are touched only when there's no local

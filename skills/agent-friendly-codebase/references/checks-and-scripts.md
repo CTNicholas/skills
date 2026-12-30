@@ -31,8 +31,8 @@ explains itself.
     (`Structure check passed (113 files, 9 features)`). Never exit silently.
 - **Print the next steps** when the script can't finish the job itself. Prefer
   having the checker enforce a step over having a script edit shared files,
-  which is fragile. The one exception is inserting a single sorted row, like the
-  scaffolder's FEATURE_MAP.md row (section 6).
+  which is fragile. The one exception is a block that a script writes in full,
+  between markers, like FEATURE_MAP.md's Features table (section 2).
 - **Validate inputs** (names that follow the language's naming convention, a
   feature that exists) and print usage on bad arguments. Refuse to overwrite
   files. Be idempotent where possible.
@@ -60,23 +60,23 @@ rest. Both run under the same command.
 
 Implement the rules that apply to the chosen structure.
 
-| Rule id          | Enforces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layer`          | Import direction between layers. Resolve aliases and relative imports to a real path first.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `public-surface` | Code outside a feature imports only that feature's public surface. List any allowed deep imports explicitly in the config (for example, route files importing server handlers).                                                                                                                                                                                                                                                                                                                 |
-| `cycle`          | No cycles between features (a DFS over feature → feature edges). Only Go packages and Cargo crates get this for free: modules inside one crate, package or JVM module can still form cycles.                                                                                                                                                                                                                                                                                                    |
-| `surface-shape`  | The public surface is explicit: no `export *`, no `from x import *`, and an explicit `__all__` where the language has one. In codebases where client and server code share a tree, nothing server-only is re-exported into a surface that client code imports.                                                                                                                                                                                                                                  |
-| `test-infra`     | Production code never imports shared test infrastructure (fakes, mocks, helpers).                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `anatomy`        | Every feature folder has its required files: public surface, a non-empty test folder (or test files), and a non-empty `FEATURE.md`.                                                                                                                                                                                                                                                                                                                                                             |
-| `test-placement` | Tests follow the chosen convention, and no test file sits outside it once the migration is done. Every core and building-block module has a matching test, meaning a test file named after the module in the conventional place. Type-only, constants-only and config modules can be exempted in the config, by name.                                                                                                                                                                           |
-| `feature-map`    | `FEATURE_MAP.md` exists next to AGENTS.md. Every feature, composition piece, building block and core module has exactly one row, and every link resolves. Match paths exactly, so `features/chat/FEATURE.md` doesn't also match `features/chat-admin/`. Each feature's summary equals the first line of its FEATURE.md (ignoring whitespace). Rows are sorted within each table. The "Not yet migrated" table matches the legacy directories in the checker's config. Spec in `contract.md` §5. |
-| `suppressions`   | Every suppression in code (lint disables, `@ts-expect-error`, `# type: ignore`, `#[allow]`, `//nolint`; syntax per language in `toolchains.md`) carries an inline reason. Type escapes (`as any`, `cast`, `!`) aren't suppressions: ban the risky ones with a lint rule, or leave them to review. Where the tool supports a reason field (`-- reason` in ESLint, `reason = "…"` in Rust), use it; otherwise use a trailing comment. A legacy allowlist, if one exists, may only shrink.         |
-| `comments`       | Covers source files only. No comments are allowed except suppressions (with their same-line reason), magic comments (both listed in `toolchains.md`), and doc comments on public APIs where the language's tooling uses them (Go exported identifiers, Rust `///`, a published library's docstrings). Use the language's tokenizer where it ships one.                                                                                                                                          |
-| `no-claude-md`   | There's no `CLAUDE.md`; the contract is AGENTS.md.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `legacy`         | Removed directories (`components/`, `utils/`, `tests/unit/`…) must not reappear.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `conventions`    | Repo-specific rules the audit found. For example: no `data-testid` outside tests, no unconditional `.only` or `.skip` committed (conditional skips for cloud-only services, such as `test.skipIf` or `pytest.mark.skipif`, are allowed when the service is listed in AGENTS.md), no `process.env` outside the config module, no `console.log` in production code.                                                                                                                               |
-| `sync`           | Named blocks copied between files stay identical. Each block sits between `<!-- sync:<name>:start -->` and `<!-- sync:<name>:end -->`, and the config lists its source and its copies. Compare the lines between the markers after stripping leading whitespace. Used for the completeness checklist, the review hazards, and rules copied for a second tool (`contract.md`, `ci-and-review.md`).                                                                                               |
-| `size` (warn)    | Source files over ~300 lines are listed as warnings, without failing (tests and generated files excluded). Guidance: one main concept per file; move pure logic into its own module. Alternatively, a ratchet: existing large files may shrink but not grow.                                                                                                                                                                                                                                    |
+| Rule id          | Enforces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`          | Import direction between layers. Resolve aliases and relative imports to a real path first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `public-surface` | Code outside a feature imports only that feature's public surface. List any allowed deep imports explicitly in the config (for example, route files importing server handlers).                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `cycle`          | No cycles between features (a DFS over feature → feature edges). Only Go packages and Cargo crates get this for free: modules inside one crate, package or JVM module can still form cycles.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `surface-shape`  | The public surface is explicit: no `export *`, no `from x import *`, and an explicit `__all__` where the language has one. In codebases where client and server code share a tree, nothing server-only is re-exported into a surface that client code imports.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `test-infra`     | Production code never imports shared test infrastructure (fakes, mocks, helpers).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `anatomy`        | Every feature folder has its required files: public surface, a non-empty test folder (or test files), and a non-empty `FEATURE.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `test-placement` | Tests follow the chosen convention, and no test file sits outside it once the migration is done. Every core and building-block module has a matching test, meaning a test file named after the module in the conventional place. Type-only, constants-only and config modules can be exempted in the config, by name.                                                                                                                                                                                                                                                                                                                                   |
+| `feature-map`    | `FEATURE_MAP.md` exists next to AGENTS.md. The Features table matches what `--write-map` would write; compare cells with whitespace collapsed, because the formatter pads tables. Every feature's FEATURE.md has a summary, and one over ~150 characters is listed as a warning, without failing. Every composition piece, building block and core module has exactly one row, and every link resolves. Match paths exactly, so `features/chat/FEATURE.md` doesn't also match `features/chat-admin/`. Rows are sorted within each table. The "Not yet migrated" table matches the legacy directories in the checker's config. Spec in `contract.md` §5. |
+| `suppressions`   | Every suppression in code (lint disables, `@ts-expect-error`, `# type: ignore`, `#[allow]`, `//nolint`; syntax per language in `toolchains.md`) carries an inline reason. Type escapes (`as any`, `cast`, `!`) aren't suppressions: ban the risky ones with a lint rule, or leave them to review. Where the tool supports a reason field (`-- reason` in ESLint, `reason = "…"` in Rust), use it; otherwise use a trailing comment. A legacy allowlist, if one exists, may only shrink.                                                                                                                                                                 |
+| `comments`       | Covers source files only. No comments are allowed except suppressions (with their same-line reason), magic comments (both listed in `toolchains.md`), and doc comments on public APIs where the language's tooling uses them (Go exported identifiers, Rust `///`, a published library's docstrings). Use the language's tokenizer where it ships one.                                                                                                                                                                                                                                                                                                  |
+| `no-claude-md`   | There's no `CLAUDE.md`; the contract is AGENTS.md.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `legacy`         | Removed directories (`components/`, `utils/`, `tests/unit/`…) must not reappear.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `conventions`    | Repo-specific rules the audit found. For example: no `data-testid` outside tests, no unconditional `.only` or `.skip` committed (conditional skips for cloud-only services, such as `test.skipIf` or `pytest.mark.skipif`, are allowed when the service is listed in AGENTS.md), no `process.env` outside the config module, no `console.log` in production code.                                                                                                                                                                                                                                                                                       |
+| `sync`           | Named blocks copied between files stay identical. Each block sits between `<!-- sync:<name>:start -->` and `<!-- sync:<name>:end -->`, and the config lists its source and its copies. Compare the lines between the markers after stripping leading whitespace. Used for the completeness checklist, the review hazards, and rules copied for a second tool (`contract.md`, `ci-and-review.md`).                                                                                                                                                                                                                                                       |
+| `size` (warn)    | Source files over ~300 lines are listed as warnings, without failing (tests and generated files excluded). Guidance: one main concept per file; move pure logic into its own module. Alternatively, a ratchet: existing large files may shrink but not grow.                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### Messages that say what to do
 
@@ -87,8 +87,9 @@ features/chat/composer.tsx:12: layer — features/ may not import views/conversa
 views/sidebar/sidebar.tsx:8: public-surface — imports features/channels/channel-row (internal). Fix: export ChannelRow from features/channels/index.ts and import it from there.
 src/app/features/billing/service.py:4: public-surface — imports app.features.orders.repository (internal). Fix: add what you need to app/features/orders/__init__.py and __all__, then import from app.features.orders.
 internal/platform/db/tx.go:9: layer — platform may not import internal/orders. Fix: move the shared type into internal/platform, or invert the dependency with an interface.
-FEATURE_MAP.md: feature-map — features/reactions has no row. Fix: add `| [reactions](features/reactions/FEATURE.md) | <first line of its FEATURE.md> | |` to the Features table, in sorted position.
-FEATURE_MAP.md:14: feature-map — the summary for channels differs from the first line of features/channels/FEATURE.md. Fix: decide which one is right, then make them match.
+FEATURE_MAP.md:14: feature-map — the channels row doesn't match features/channels/FEATURE.md. Fix: run `<fix>`. If the row is the one that's right, copy its text into the FEATURE.md first.
+FEATURE_MAP.md: feature-map — lib/ids.ts has no row. Fix: add it to the Shared code table, in sorted position.
+features/reactions/FEATURE.md:1: feature-map — no summary under the heading. Fix: add one sentence saying what a user can do with it.
 src/app/core/cache.py:31: suppressions — `# type: ignore` has no reason. Fix: fix the type, or write `# type: ignore[code]  # <why>`.
 ```
 
@@ -105,6 +106,20 @@ hand-written tables. Expose them as their own task-runner commands (`graph`,
   what breaks if its public surface changes.
 - `--owner <path>…`: prints the owning feature (or layer) and its FEATURE.md for
   each path.
+
+One more mode writes: `--write-map` rebuilds FEATURE_MAP.md's Features table
+from the FEATURE.md files. `fix` and the scaffolder run it, so it needs no
+command of its own. It shares its code with the `feature-map` rule, so the two
+can't disagree:
+
+- The summary is the first paragraph under the `#` heading, joined into one
+  line, because the formatter may wrap it. "Also called" is the paragraph that
+  starts with `Also called:`; without one, the cell is empty.
+- Escape any `|`, and sort the rows by feature name.
+- Replace everything between `<!-- features:start -->` and
+  `<!-- features:end -->`, so conflict markers left by a merge go too. If either
+  marker is missing, change nothing and fail.
+- If a feature has no summary, change nothing and fail with the rule's message.
 
 ### During migration
 
@@ -186,9 +201,11 @@ hooks"), so the logic lives in one place.
   point is a loop of seconds, because agents run fast loops far more often than
   slow ones.
 
-- **`fix`** runs the formatter in write mode, then the linter's autofix, over
-  the whole repo or a given path. It covers edits the hooks didn't see (other
-  tools, scripts, humans).
+- **`fix`** runs the linter's autofix, rebuilds the feature map's Features table
+  (`--write-map`, §2), then runs the formatter in write mode, over the whole
+  repo or a given path. The formatter goes last because the other two can leave
+  unformatted output. It covers edits the hooks didn't see (other tools,
+  scripts, humans).
 
 ## 6. Scaffolder
 
@@ -199,14 +216,12 @@ or `just new-feature orders "Place, track and cancel orders."`).
 - Validate the name against the language's naming convention, derive any other
   casings (such as PascalCase) from it, and refuse to overwrite anything.
 - Require the one-sentence summary, and refuse to run without it. Every feature
-  must be describable in one sentence a user would understand (Phase 1), and the
-  sentence is needed in two places.
+  must be describable in one sentence a user would understand (Phase 1).
 - Generate the full anatomy: public surface, one main file, a test that passes
-  and asserts something real, and a FEATURE.md from the template, with the
-  summary as its first line.
-- Insert the feature's row into FEATURE_MAP.md, in sorted position, with an
-  empty "Also called". If the table can't be found, print the exact row to add,
-  and exit non-zero.
+  and asserts something real, and a FEATURE.md from the template (`contract.md`
+  §4), with the sentence as its summary.
+- Run `--write-map` to add the feature to FEATURE_MAP.md, and pass on its
+  message and exit code if it fails.
 - Run `format-changed` on every file it writes, including FEATURE_MAP.md, so its
   output passes `format-check` without a hook having seen it.
 - **The output must pass every check and follow every convention.** If the
@@ -214,8 +229,8 @@ or `just new-feature orders "Place, track and cancel orders."`).
   a role query. If comments are banned, the template has none. Scaffolded code
   is the example agents copy most, so one wrong convention there spreads to
   every new feature.
-- Print the remaining steps: fill in "Also called" if users have another name
-  for it, describe the behaviour in FEATURE.md, write the first real test,
+- Print the remaining steps: describe the behaviour in FEATURE.md, with an "Also
+  called" line if users have another name for it, write the first real test,
   import the feature only through its public surface, run `check`.
 - Verify in a throwaway worktree: scaffold, run the full `check`, then discard
   the worktree. A `check-scaffold` step can do the same in CI, so the templates

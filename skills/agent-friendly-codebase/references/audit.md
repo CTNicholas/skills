@@ -34,7 +34,7 @@ with evidence (paths and command output):
 - **Features**: user-facing capabilities, found from routes, screens, commands
   and endpoints, cross-checked against the co-change clusters. Note the other
   names users and the team give each one (UI copy, issue titles, docs), for the
-  feature map's "Also called" column.
+  "Also called" lines in each FEATURE.md.
 - **Tests**: files and tests per runner, using machine-readable counts (see
   `toolchains.md`). Note skipped tests, flaky markers, and whether tests run
   against a real local backend or mocks. List each feature's main user flows and
