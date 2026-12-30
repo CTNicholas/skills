@@ -557,4 +557,6 @@ Then report:
 - One convention per concern beats several reasonable ones.
 - Script output is read by an agent with no context. Say what failed, where,
   why, and what to do next.
-- Delegate mechanical work, and verify it mechanically.
+- Delegate mechanical work only when there's enough of it to split into
+  independent pieces; otherwise do it directly. Either way, verify it
+  mechanically.

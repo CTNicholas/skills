@@ -136,8 +136,8 @@ Test levels for this repo: {{test levels}}.
 - a loosened gate
 - new or changed behaviour with no test
 
-Everything else is **Should fix** (at most three items; drop the weakest) or not
-worth mentioning. A suspected finding is never Blocking unless it's a security
+Everything else worth the author's time is **Should fix**, most important first.
+Leave out the rest. A suspected finding is never Blocking unless it's a security
 issue.
 
 ```

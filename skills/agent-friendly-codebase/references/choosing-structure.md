@@ -243,8 +243,7 @@ per feature, tests, `check`, format on edit, CI and a review skill. What scales:
 These show how the ladder resolves in different stacks. Adapt names to what the
 repo already uses.
 
-**Next.js app router, realtime messaging app** (the case this skill was first
-built on):
+**Next.js app router, realtime messaging app**:
 
 ```
 app/          entry: routing only; app/api/**/route.ts is one line re-exporting a handler
