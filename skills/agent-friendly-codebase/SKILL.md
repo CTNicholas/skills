@@ -172,8 +172,8 @@ modes that show up after a repo has been made agent-friendly once:
 - A `CLAUDE.md` duplicates or contradicts AGENTS.md.
 - `FEATURE_MAP.md` is missing, lists files, dependencies or status, or has rows
   that don't match the features and their docs.
-- `FEATURE.md` file lists match their folders by luck rather than because a
-  check enforces it.
+- `FEATURE.md` lists files, counts, or implementation details instead of
+  user-observable behaviour.
 - Rules that only matter for some files (test locators, migrations, one package)
   sit in the root AGENTS.md instead of a nested one.
 - Agent edits aren't formatted automatically.
@@ -418,7 +418,7 @@ checkpoint:
    import its modules directly; only code outside the feature uses the public
    surface. Run them again: green, and the test count hasn't dropped.
 5. Write the feature's `FEATURE.md` (`contract.md` §4: the one-sentence summary
-   first, behaviour by sub-feature, `## Files`), and move its row from "Not yet
+   first, then behaviour by sub-feature), and move its row from "Not yet
    migrated" into its table in `FEATURE_MAP.md`.
 6. Apply the comments policy to the moved files. Explanations go to:
    user-observable behaviour → `FEATURE.md`; invariants → a test whose name
@@ -551,8 +551,8 @@ Then report:
 - Tests before moves. The e2e tests written first are the proof that the move
   changed nothing.
 - The code and its checks are the contract. Prose is the index to them. A list
-  in prose is fine only when each item adds something the tree can't show (a
-  one-line purpose) and a check keeps the list complete. Counts never are.
+  in prose is fine only when each item adds something the tree can't show.
+  Counts and file lists never are.
 - Anything a reviewer flags twice becomes a check.
 - One convention per concern beats several reasonable ones.
 - Script output is read by an agent with no context. Say what failed, where,

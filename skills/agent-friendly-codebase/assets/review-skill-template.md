@@ -97,8 +97,8 @@ or _suspected_.
   `{{feature map}}`.
 - A new name for a feature that users will see (UI copy, a route, a command) is
   added to that feature's "Also called" in `{{feature map}}`.
-- FEATURE.md edits describe behaviour. They don't add counts or constants copied
-  from code; the only file list is the checker-verified `## Files`.
+- FEATURE.md edits describe behaviour. They don't add counts, constants copied
+  from code, or a file list.
 - Hotspot files ({{hotspots}}) are touched only when there's no local
   alternative.
 - No tests skipped ({{skip markers}}) or weakened, and `{{baseline file}}` isn't

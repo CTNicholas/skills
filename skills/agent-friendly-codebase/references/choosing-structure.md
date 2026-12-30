@@ -88,17 +88,17 @@ churn.
 
 **Cross-cutting concerns**:
 
-| Concern                                           | Usually goes in                                                                                                               |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Auth and session                                  | core, or its own feature if it has screens or behaviour                                                                       |
-| Logging, config, ids, errors, API clients         | core                                                                                                                          |
-| Design system and generic UI                      | building blocks                                                                                                               |
-| Server handlers for a feature                     | inside the owning feature, in a server-only subfolder                                                                         |
-| i18n catalogues                                   | per feature if the framework allows it; otherwise one file, flagged as a hotspot                                              |
-| Feature flags and analytics                       | core for the client; each feature owns its own events and flags                                                               |
-| Database migrations                               | where the framework expects them (often one folder, an append-only hotspot that's acceptable); exempt from feature file lists |
-| Generated code (API clients, ORM types, protobuf) | next to its consumer, or in core if shared; never hand-edited; excluded from formatting, comments and file-list rules         |
-| Vendored code                                     | its own top-level folder, excluded from every rule                                                                            |
+| Concern                                           | Usually goes in                                                                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Auth and session                                  | core, or its own feature if it has screens or behaviour                                                    |
+| Logging, config, ids, errors, API clients         | core                                                                                                       |
+| Design system and generic UI                      | building blocks                                                                                            |
+| Server handlers for a feature                     | inside the owning feature, in a server-only subfolder                                                      |
+| i18n catalogues                                   | per feature if the framework allows it; otherwise one file, flagged as a hotspot                           |
+| Feature flags and analytics                       | core for the client; each feature owns its own events and flags                                            |
+| Database migrations                               | where the framework expects them (often one folder, an append-only hotspot that's acceptable)              |
+| Generated code (API clients, ORM types, protobuf) | next to its consumer, or in core if shared; never hand-edited; excluded from formatting and comments rules |
+| Vendored code                                     | its own top-level folder, excluded from every rule                                                         |
 
 ## 4. The layer ladder
 
