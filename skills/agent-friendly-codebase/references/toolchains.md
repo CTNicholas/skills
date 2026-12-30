@@ -10,6 +10,7 @@ and flags change, so confirm each command against the installed version
 - Task runners and the `check` entry point
 - Defaults when a role is empty
 - Keyless local backends
+- Agent tools
 - Format-on-edit hooks
 - Skip markers, suppressions and magic comments
 - JavaScript / TypeScript
@@ -39,7 +40,7 @@ Agents discover commands where the ecosystem keeps them, so put `check` there:
 | JVM       | hook into Gradle's `check` task (or the Maven `verify` lifecycle), which is already the convention                                  |
 | Others    | a Makefile or justfile at the root                                                                                                  |
 
-Role names in SKILL.md (`check`, `check-feature`, `fix`, `structure`…) are
+Role names in `implement.md` (`check`, `check-feature`, `fix`, `structure`…) are
 abstract. Name them the way the runner expects, and always document the literal
 invocation in AGENTS.md:
 
@@ -62,18 +63,18 @@ Use whatever the repo already has, even if it isn't the default here (Jest,
 Mocha, Cypress, unittest and so on stay). Add a default only when nothing fills
 the role.
 
-| Ecosystem | Unit and integration tests                          | Components                                                                                  | E2E                                                                       | Formatter                      | Linter                             |
-| --------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------ | ---------------------------------- |
-| JS/TS     | Vitest                                              | Testing Library on the repo's unit runner (Vitest if there's none), with jsdom or happy-dom | Playwright (web apps)                                                     | Prettier                       | ESLint with the framework's preset |
-| Python    | pytest                                              | —                                                                                           | Playwright for Python (web apps), or the framework's test client for APIs | ruff format                    | ruff check                         |
-| Go        | `go test`                                           | —                                                                                           | `net/http/httptest` for APIs                                              | gofmt                          | golangci-lint                      |
-| Rust      | `cargo test`                                        | —                                                                                           | integration tests in `tests/`                                             | rustfmt                        | clippy                             |
-| JVM       | JUnit 5                                             | —                                                                                           | the framework's test slice with Testcontainers; Playwright for web UIs    | Spotless                       | Error Prone or detekt              |
-| .NET      | xUnit                                               | bUnit (Blazor)                                                                              | Playwright for .NET                                                       | `dotnet format`                | Roslyn analyzers                   |
-| Ruby      | RSpec (minitest if Rails' default is already there) | —                                                                                           | system specs with Capybara                                                | rubocop                        | rubocop                            |
-| Elixir    | ExUnit                                              | —                                                                                           | Phoenix.ConnTest, Wallaby for UIs                                         | `mix format`                   | credo                              |
-| PHP       | Pest                                                | —                                                                                           | Laravel Dusk or Playwright                                                | PHP-CS-Fixer (Pint in Laravel) | PHPStan                            |
-| Swift     | Swift Testing                                       | —                                                                                           | XCUITest                                                                  | swift-format                   | SwiftLint                          |
+| Ecosystem | Unit and integration tests                          | Components                                                                                  | E2E                                                                                          | Formatter                      | Linter                             |
+| --------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------- |
+| JS/TS     | Vitest                                              | Testing Library on the repo's unit runner (Vitest if there's none), with jsdom or happy-dom | Playwright (web apps); for APIs, the unit runner sending real requests to the running server | Prettier                       | ESLint with the framework's preset |
+| Python    | pytest                                              | —                                                                                           | Playwright for Python (web apps), or the framework's test client for APIs                    | ruff format                    | ruff check                         |
+| Go        | `go test`                                           | —                                                                                           | `net/http/httptest` for APIs                                                                 | gofmt                          | golangci-lint                      |
+| Rust      | `cargo test`                                        | —                                                                                           | integration tests in `tests/`                                                                | rustfmt                        | clippy                             |
+| JVM       | JUnit 5                                             | —                                                                                           | the framework's test slice with Testcontainers; Playwright for web UIs                       | Spotless                       | Error Prone or detekt              |
+| .NET      | xUnit                                               | bUnit (Blazor)                                                                              | Playwright for .NET                                                                          | `dotnet format`                | Roslyn analyzers                   |
+| Ruby      | RSpec (minitest if Rails' default is already there) | —                                                                                           | system specs with Capybara                                                                   | rubocop                        | rubocop                            |
+| Elixir    | ExUnit                                              | —                                                                                           | Phoenix.ConnTest, Wallaby for UIs                                                            | `mix format`                   | credo                              |
+| PHP       | Pest                                                | —                                                                                           | Laravel Dusk or Playwright                                                                   | PHP-CS-Fixer (Pint in Laravel) | PHPStan                            |
+| Swift     | Swift Testing                                       | —                                                                                           | XCUITest                                                                                     | swift-format                   | SwiftLint                          |
 
 A "full test suite" means every row that applies to the repo: unit tests for
 logic, component tests for UI, and e2e (or API-level) tests for user flows.
@@ -105,22 +106,35 @@ image, or an official mock. Common options (check the service's current docs):
   need it skip locally with a message naming the service, and AGENTS.md lists
   them as cloud-only with the command that runs them with real keys.
 
+## Agent tools
+
+What each tool reads. These change often, so check the tool's current docs
+before writing its files.
+
+| Tool           | Reads AGENTS.md                                                                                 | Post-edit hook file     | Reads project skills from                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------- |
+| Claude Code    | yes, but only with no `CLAUDE.md` in the way (`contract.md` §1); nested files as it reads there | `.claude/settings.json` | `.claude/skills/`                                                         |
+| Cursor         | yes, nested files too                                                                           | `.cursor/hooks.json`    | `.agents/skills/`, `.cursor/skills/`, `.claude/skills/`, `.codex/skills/` |
+| Codex          | yes, from the repo root down to the folder it was started in, but no deeper                     | `.codex/hooks.json`     | `.agents/skills/`                                                         |
+| GitHub Copilot | yes                                                                                             | `.github/hooks/*.json`  | `.github/skills/`, `.claude/skills/`, `.agents/skills/`                   |
+| Gemini CLI     | only if `context.fileName` in `.gemini/settings.json` includes `"AGENTS.md"`                    | `.gemini/settings.json` | `.gemini/skills/`, `.agents/skills/`                                      |
+
 ## Format-on-edit hooks
 
 Every agent edit is formatted straight away by a post-edit hook that calls the
 repo's `format-changed` script (`checks-and-scripts.md` §4). Skip this if the
-repo already formats agent edits. These formats change, so check each tool's
-current hooks docs, and test every hook you add.
+repo already formats agent edits. Every tool calls the same script, which reads
+each tool's input format. Add to a tool's existing hook file rather than
+replacing it, and test every hook you add.
 
-**Claude Code**: `.claude/settings.json` (committed project settings). The hook
-gets JSON on stdin with the path in `tool_input.file_path`:
+**Claude Code**: `.claude/settings.json` (committed project settings):
 
 ```json
 {
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Edit|MultiEdit|Write",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
@@ -133,24 +147,51 @@ gets JSON on stdin with the path in `tool_input.file_path`:
 }
 ```
 
-**Cursor**: `.cursor/hooks.json`. The `afterFileEdit` hook gets JSON on stdin
-with `file_path` and `workspace_roots`. At the time of writing, the command runs
-relative to the `.cursor/` folder; if the current docs say otherwise, adjust the
-path:
+**Cursor**: `.cursor/hooks.json`. Project hooks run from the project root:
 
 ```json
 {
   "version": 1,
   "hooks": {
-    "afterFileEdit": [{ "command": "node ../scripts/format-changed.mjs" }]
+    "afterFileEdit": [{ "command": "node scripts/format-changed.mjs" }]
   }
 }
 ```
 
+**Codex**: `.codex/hooks.json`. The hook runs in the folder the session is in,
+so find the repo root first:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/format-changed.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Codex skips a new or changed hook until each person has approved it, by running
+`/hooks` in Codex. List that as a follow-up in the final report.
+
+**GitHub Copilot**, if the repo uses it: a `postToolUse` entry in
+`.github/hooks/format.json`, matching
+`create|edit|str_replace_editor|apply_patch`.
+
+**Gemini CLI**, if the repo uses it: an `AfterTool` entry in
+`.gemini/settings.json`, matching `write_file|replace`.
+
 **Other tools**: add the equivalent where the tool has a post-edit or
-after-tool-use hook. Where it doesn't (at the time of writing, Codex had no
-per-edit hook), agents rely on `fix`, and `format-check` in `check` and CI
-catches anything missed.
+after-tool-use hook. Where it doesn't, agents rely on `fix`, and `format-check`
+in `check` and CI catches anything missed.
 
 Use the repo's runtime for the script (`python3 scripts/format_changed.py`,
 `go run ./tools/formatchanged`), and keep it dependency-free.

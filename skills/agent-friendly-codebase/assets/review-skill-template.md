@@ -28,15 +28,16 @@ findings on them.
 - Working tree: `git diff HEAD` and `git status --porcelain` (to see new files)
 
 Read the PR description: what does it claim to do? You'll check that claim. Map
-the touched files to features with `{{owner}} <paths>`.
+the touched files to features with `{{owner}} <paths>`; in CI, use
+`{{feature map}}` instead.
 
 If the PR already has review comments, don't repeat findings that were already
 raised. Inline comments aren't in `gh pr view`; fetch them with
 `gh api repos/{owner}/{repo}/pulls/<pr-number>/comments --paginate`.
 
-**In CI**, run no code from the PR: no `{{check}}`, no tests, no scripts. Read
-only, and prove suspicions with exact reproduction steps instead of a failing
-test.
+**In CI**, run no code from the PR: no `{{check}}`, no tests, no scripts,
+including the ones named in the steps below. Read only, and prove suspicions
+with exact reproduction steps instead of a failing test.
 
 ## 2. Gate on the checks
 
@@ -55,7 +56,8 @@ test.
 - `{{feature map}}`, especially the shared code tables, to spot new helpers that
   duplicate existing ones
 - The FEATURE.md of every touched feature, and of every feature whose public
-  surface it changed (`{{graph}} <feature> --reverse` lists them)
+  surface it changed (`{{graph}} <feature> --reverse` lists them; in CI, search
+  for imports of its public surface instead)
 - Nested AGENTS.md files for the touched paths: {{nested rules}}
 - `{{worked example}}`, for what a complete change looks like
 
@@ -96,18 +98,18 @@ or _suspected_.
 - No new helper that duplicates one in the shared code tables of
   `{{feature map}}`.
 - A new name for a feature that users will see (UI copy, a route, a command) is
-  added to that feature's "Also called" in `{{feature map}}`.
+  on the "Also called" line of that feature's FEATURE.md.
 - FEATURE.md edits describe behaviour. They don't add counts, constants copied
   from code, or a file list.
 - Hotspot files ({{hotspots}}) are touched only when there's no local
   alternative.
-- No tests skipped ({{skip markers}}) or weakened, and `{{baseline file}}` isn't
-  lowered, unless the PR says why. Conditional skips for cloud-only services
-  listed in AGENTS.md are fine.
+- No tests deleted, skipped ({{skip markers}}) or weakened unless the PR says
+  why. Every `Tests-removed:` commit trailer has a reason that holds up.
+  Conditional skips for cloud-only services listed in AGENTS.md are fine.
 - New suppressions ({{suppression syntax}}) have reasons that hold up.
 - Changes to the gates (checker and its config, lint, format or type config,
-  baseline, CI, format hooks, CODEOWNERS, this skill, bot configs) are called
-  out and justified. A gate loosened to get to green is blocking.
+  baseline script, CI, format hooks, CODEOWNERS, this skill, bot configs) are
+  called out and justified. A gate loosened to get to green is blocking.
 - {{unenforced conventions}}
 
 ### Ignore
@@ -162,7 +164,9 @@ Not verified
 - If you find nothing, write "Verdict: approve" and list what you checked. Don't
   invent findings to look thorough.
 - When running in CI with a comment tool available, post each finding as an
-  inline comment on its line, and the verdict as one summary comment.
+  inline comment on its line, and the verdict as one summary comment that starts
+  with `<!-- {{repo-slug}}-review -->`. Post it even when there's nothing to
+  fix: CI uses it to tell that this PR has been reviewed.
 
 ## 6. Make this list shrink
 

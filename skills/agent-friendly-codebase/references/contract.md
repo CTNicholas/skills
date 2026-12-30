@@ -12,21 +12,33 @@
 
 ## 1. What goes where
 
-| Information                                                                            | Lives in                                             | Kept true by                                               |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
-| Layout, dependency rules, anatomy, how to verify                                       | `AGENTS.md` (read on every task, short)              | the checker; review                                        |
-| Which features, blocks and core modules exist, one line each, and what users call them | `FEATURE_MAP.md` (a separate file next to AGENTS.md) | the checker (`feature-map` rule); review for "Also called" |
-| What a feature does, as a user would see it                                            | that feature's `FEATURE.md`                          | the review skill                                           |
-| Rules for some paths only (tests, migrations, one package)                             | a nested `AGENTS.md` in that folder                  | the review skill                                           |
-| Which files a feature has                                                              | nowhere: the tree                                    | computed                                                   |
-| Who depends on whom; who owns a file                                                   | nowhere: `graph`, `owner`                            | computed                                                   |
-| Counts (tests, files, suppressions, features)                                          | nowhere: commands print them                         | computed                                                   |
-| Why a line is suppressed                                                               | inline, on the suppression                           | the checker (`suppressions` rule)                          |
-| Why a tool is configured a certain way                                                 | a comment in that config file                        | review                                                     |
-| Tooling quirks with no config line to sit on                                           | AGENTS.md "Tooling notes"                            | review                                                     |
+| Information                                                                            | Lives in                                             | Kept true by                                                                           |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Layout, dependency rules, anatomy, how to verify                                       | `AGENTS.md` (read on every task, short)              | the checker; review                                                                    |
+| Which features, blocks and core modules exist, one line each, and what users call them | `FEATURE_MAP.md` (a separate file next to AGENTS.md) | features: generated from each `FEATURE.md`; the rest: the checker (`feature-map` rule) |
+| What a feature does, as a user would see it                                            | that feature's `FEATURE.md`                          | the review skill                                                                       |
+| Rules for some paths only (tests, migrations, one package)                             | a nested `AGENTS.md` in that folder                  | the review skill                                                                       |
+| Which files a feature has                                                              | nowhere: the tree                                    | computed                                                                               |
+| Who depends on whom; who owns a file                                                   | nowhere: `graph`, `owner`                            | computed                                                                               |
+| Counts (tests, files, suppressions, features)                                          | nowhere: commands print them                         | computed                                                                               |
+| Why a line is suppressed                                                               | inline, on the suppression                           | the checker (`suppressions` rule)                                                      |
+| Why a tool is configured a certain way                                                 | a comment in that config file                        | review                                                                                 |
+| Tooling quirks with no config line to sit on                                           | AGENTS.md "Tooling notes"                            | review                                                                                 |
 
 There's no `CLAUDE.md`: agents read `AGENTS.md`. If the repo has a `CLAUDE.md`,
-move anything still true into AGENTS.md and delete it, so there's one contract.
+a `.claude/CLAUDE.md` or a `GEMINI.md`, move anything still true into AGENTS.md
+and delete it, so there's one contract.
+
+By default, Claude Code ignores AGENTS.md when there's a `CLAUDE.md`,
+`.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or any folder
+above it, so one leftover file hides the whole contract. Two of them aren't
+yours to delete:
+
+- **A `CLAUDE.md` in a parent folder** (you're working on one app inside a
+  larger repo): next to each AGENTS.md you add, put a `CLAUDE.md` containing
+  only `@AGENTS.md`.
+- **A `CLAUDE.local.md`** is someone's personal file. Leave it, and say in the
+  final report that it stops Claude Code reading AGENTS.md for that person.
 
 AGENTS.md is read on every task, so every line costs context on every task.
 Leave out of it:
@@ -54,6 +66,9 @@ change is done when `<check>` is green (see Verification).>
 
 Start with [FEATURE_MAP.md](FEATURE_MAP.md) to find the feature that owns what
 you're changing, then read that feature's FEATURE.md.
+
+Before editing in one of these folders, read the AGENTS.md inside it: <paths of
+the nested AGENTS.md files; leave this line out if there are none>.
 
 ## Layout
 
@@ -115,14 +130,14 @@ obvious from their names).
 
 1. Find the owning feature in FEATURE_MAP.md and read its FEATURE.md. For a new
    feature, run `<new-feature> <name> "<one sentence: what a user can do>"`,
-   which also adds its FEATURE_MAP.md row.
+   which also writes its FEATURE.md and adds it to the map.
 2. Describe the behaviour change in FEATURE.md.
 3. Write or adjust the test first, at the right level.
 4. Implement inside the feature; export new public pieces from the surface file.
 5. Iterate with `<check-feature> <feature>`.
-6. If the feature's scope changed, update the first line of its FEATURE.md (the
-   checker makes you update its FEATURE_MAP.md row to match), and add any new
-   name users call it to "Also called".
+6. If the feature's scope changed, update the summary at the top of its
+   FEATURE.md, add any new name users call it to its "Also called" line, and run
+   `<fix>` to update FEATURE_MAP.md.
 7. Run `<check>`, plus `<e2e>` if a user flow changed.
 8. Self-review the diff with the `<repo>-review` skill, and fix what it finds.
 
@@ -180,9 +195,8 @@ List only what `<check>` can't verify.
       and the test would fail if the behaviour broke. A new branch with no test
       isn't complete.
 - [ ] The owning FEATURE.md describes the new or changed behaviour. If the
-      feature's scope changed, its first line (and so its FEATURE_MAP.md row)
-      still says what a user can do, and any new name users call it is in "Also
-      called".
+      feature's scope changed, its summary still says what a user can do, and
+      any new name users call it is on its "Also called" line.
 - [ ] New public pieces are exported from the public surface; internals are not.
 - [ ] If a route, script or rule changed, AGENTS.md says so.
 - [ ] No test was deleted, skipped or weakened without a reason in the PR.
@@ -196,15 +210,14 @@ List only what `<check>` can't verify.
 - **Structure check**: the message names the file, line, rule and fix. Fix the
   structure; never widen the rule.
 - **Baseline**: fewer tests means you deleted a test or broke test discovery.
-  Restore it, or lower the baseline by hand _and say so in the PR_. "Stale" in
-  CI means the count rose: run `<test-baseline>` locally and commit the file. On
-  a merge conflict in the baseline file, take the larger numbers and rerun.
+  Restore it. If you removed tests on purpose, add a `Tests-removed: <n> <why>`
+  trailer to a commit _and say so in the PR_.
 - **E2E**: open the runner's failure artefacts (traces, screenshots, logs)
   before changing any code, then rerun the single spec.
 - **Lint**: fix the code. A single-line suppression with an inline reason is a
   last resort.
 - **A gate seems wrong**: say so in the PR. Don't edit checker rules, lint
-  config, the baseline or CI to get to green.
+  config, the baseline script or CI to get to green.
 
 **Cannot be verified locally**: list the cloud-only flows, which tests skip
 locally, and the exact command that runs them with real keys. Agents report
@@ -218,14 +231,36 @@ folders, if the repo has them).
 ```markdown
 # <Feature name>
 
-<One sentence: what a user can do with it. The same sentence is the feature's
-row in FEATURE_MAP.md, and the checker compares them.>
+<Summary: one sentence saying what a user can do with it.>
+
+Also called: <other names for it, separated by commas>
 
 ## <Sub-feature>
 
 - <Observable behaviour, as a user would describe it.>
 - <Edge behaviour: what happens when empty, offline, unauthorised…>
 ```
+
+The feature's row in FEATURE_MAP.md is generated from the top of this file, so
+write it for someone deciding whether this is the right folder:
+
+- **Summary**: the first paragraph under the heading, and the one place the
+  sentence is written. It's the sentence from Phase 1 that passed the feature
+  test ("can you describe it in one sentence a user would understand?"). The
+  user is whoever uses the feature: for an API or a library, that's the
+  developer calling it.
+- **Boundary**: add a second sentence only when another feature could be
+  mistaken for this one, and name the one that owns the rest: "Place, track and
+  cancel orders. Refunds are in `invoices`."
+- **Length**: keep the summary under ~150 characters; the checker warns above
+  that. If it doesn't fit, the feature may need splitting, or the detail belongs
+  further down. A longer introduction can go in a second paragraph, which never
+  reaches the map. Use plain text without links, because the map is in another
+  folder.
+- **Also called**: the other words users, the UI, issues and the team use for it
+  ("DMs" for `conversations`, "workspace" for `organizations`). Collect them
+  from UI copy, route names, issue titles and the README. It's the one thing the
+  tree can't tell an agent. Leave the line out when there are no other names.
 
 Describe behaviour, not implementation. Never include counts, constants copied
 from the code, or a file list: they drift, and the tree and the code are the
@@ -251,9 +286,9 @@ own.
 
 Rename the tables to the layers chosen in Phase 1, and drop tables for layers
 the repo doesn't have (the Features table always stays). Within each table, sort
-the rows alphabetically. Two agents adding features then insert rows in
-different places instead of both appending at the end, so merge conflicts are
-rarer.
+the rows alphabetically. Two agents adding rows then insert them in different
+places instead of both appending at the end, so merge conflicts are rarer. The
+Features table is generated; write the rest by hand.
 
 ```markdown
 # Feature map
@@ -264,10 +299,14 @@ that owns a file, run `<owner> <path>`.
 
 ## Features
 
+<!-- features:start -->
+
 | Feature                                    | What a user can do                                    | Also called  |
 | ------------------------------------------ | ----------------------------------------------------- | ------------ |
 | [channels](features/channels/FEATURE.md)   | Create, browse, join and leave channels.              | rooms        |
 | [reactions](features/reactions/FEATURE.md) | React to a message with an emoji and see who reacted. | emoji, likes |
+
+<!-- features:end -->
 
 ## Views
 
@@ -303,16 +342,10 @@ that owns a file, run `<owner> <path>`.
 
 ### What each column is for
 
-- **What a user can do**: the one sentence from Phase 1 that passed the feature
-  test ("can you describe it in one sentence a user would understand?"). It's
-  also the first line of the feature's FEATURE.md, word for word, and the
-  checker compares the two. So the behaviour is described in one place, and the
-  map can't drift from it.
-- **Also called**: the other words users, the UI, issues and the team use for it
-  ("DMs" for `conversations`, "workspace" for `organizations`). Collect them
-  from UI copy, route names, issue titles and the README. This column is what
-  makes the map worth having: it's the one thing the tree can't tell an agent.
-  Leave it empty when there are no other names.
+- **What a user can do** and **Also called**: copied from the top of each
+  feature's FEATURE.md (§4) by `<fix>`. Never edit anything between the two
+  `features` markers by hand; edit the FEATURE.md and run `<fix>`. If the table
+  conflicts in a merge, run `<fix>` again.
 - **Where it appears** (composition): the region of the screen, or the step of
   the flow, so an agent can go from "the thing on the left" to a folder.
 - **Use it for / Reach for it when** (building blocks and core): written from
@@ -320,9 +353,10 @@ that owns a file, run `<owner> <path>`.
   stop agents writing a second `formatDate`.
 - **Cross-cutting**: one line per pattern, never a list of instances. Say how
   API routes map to features; don't list the routes.
-- **Not yet migrated**: only while a migration is unfinished. It tells agents
-  where legacy code lives, and where it's going. Delete the section once it's
-  empty.
+- **Not yet migrated**: only while a migration is unfinished. Where a legacy
+  folder holds several features (`handlers/`), list files instead of the folder.
+  It tells agents where legacy code lives, and where it's going. Delete the
+  section once it's empty.
 
 ### What never goes in it
 
@@ -335,39 +369,38 @@ that owns a file, run `<owner> <path>`.
 
 ### When to write it
 
-| Situation                                      | When                                                                                                                                    |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Before the move (Phase 3.4)                    | Create it from the plan's feature table, with every feature in "Not yet migrated" (legacy path → target folder).                        |
-| Each migration checkpoint (3.5)                | Move the feature's row into the Features table, with the one-sentence summary that's also the first line of its new FEATURE.md.         |
-| After the move (3.6)                           | Delete the empty "Not yet migrated" table; fill in "Also called", the building-block and shared code rows, and the cross-cutting notes. |
-| A migration left unfinished (very large repos) | The "Not yet migrated" table stays, and later PRs move rows out of it.                                                                  |
-| An existing map                                | During the drift audit: remove dependency columns, file lists, counts and status; add "Also called"; put it under the checker.          |
+| Situation                                      | When                                                                                                                                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Before the move (Phase 3.4)                    | Create it from the plan's feature table, with every feature in "Not yet migrated" (legacy path → target folder).                                                                              |
+| Each migration checkpoint (3.5)                | Write the feature's FEATURE.md, delete its "Not yet migrated" row, and run `<fix>` to add it to the Features table.                                                                           |
+| After the move (3.6)                           | Delete the empty "Not yet migrated" table; fill in the building-block and shared code rows, and the cross-cutting notes.                                                                      |
+| A migration left unfinished (very large repos) | The "Not yet migrated" table stays, and later PRs move rows out of it.                                                                                                                        |
+| An existing map                                | During the drift audit: remove dependency columns, file lists, counts and status; move summaries and other names into each FEATURE.md; generate the Features table; put it under the checker. |
 
 ### Size
 
-Aim for under ~100 lines. When there are too many features for that, group the
-Features table under subheadings by product area. In a monorepo, write one map
-per package, next to that package's AGENTS.md. The root map then lists only the
-packages, each with a one-line summary and a link to the package's map.
+Aim for under ~100 lines. When there are too many features for that, give each
+feature a product area in the checker's config, and have the generator write one
+table per area, under a subheading. In a monorepo, write one map per package,
+next to that package's AGENTS.md. The root map then lists only the packages,
+each with a one-line summary and a link to the package's map.
 
 ### Keeping it true
 
 - The checker's `feature-map` rule (`checks-and-scripts.md`) fails when:
   - FEATURE_MAP.md is missing
-  - a feature, composition piece, building block or core module has no row, or
-    has more than one
+  - the Features table doesn't match the FEATURE.md files
+  - a composition piece, building block or core module has no row, or has more
+    than one
   - a link doesn't resolve
-  - a feature's summary differs from the first line of its FEATURE.md
   - rows aren't sorted
-  - the "Not yet migrated" table and the checker's legacy-directory config
-    disagree
-- The scaffolder takes the one-sentence summary as an argument. It writes the
-  sentence as the first line of the new FEATURE.md, and inserts the row into the
-  map in sorted position. So a freshly scaffolded feature passes `check`.
-- Other edits are by hand. Renaming or splitting a feature updates its row in
-  the same PR, and the checker fails until it does.
-- The "Also called" column isn't checked by a script. The review skill flags a
-  PR that introduces a new user-facing name without adding it.
+  - the "Not yet migrated" table and the checker's legacy-path config disagree
+- The Features table is generated, so renaming or splitting a feature needs only
+  its FEATURE.md and `<fix>`. The scaffolder writes the FEATURE.md and rebuilds
+  the table, so a freshly scaffolded feature passes `check`.
+- The other tables are edited by hand, in the same PR as the change.
+- No script checks that "Also called" is complete. The review skill flags a PR
+  that introduces a new user-facing name without adding it to the FEATURE.md.
 
 ## 6. Nested rules
 
@@ -379,6 +412,8 @@ contract short.
 
 - Keep each nested AGENTS.md to the rules for that folder. Don't repeat the root
   contract.
+- List every nested file near the top of the root AGENTS.md. Some tools don't
+  load them by themselves (Codex stops at the folder it was started in).
 - When a rule applies to a glob that spans folders (`**/*.spec.ts`), put it in
   the nested AGENTS.md of the folder most of those files live in, or in a short
   root section if they're scattered.

@@ -90,8 +90,14 @@ jobs:
         working-directory: <app>
     steps:
       - uses: actions/checkout@vN
+        with:
+          fetch-depth: 0 # test-baseline compares with the base branch
       - <set up the runtime, with dependency caching>
       - run: <install from the lockfile, e.g. npm ci>
+      - uses: actions/cache@vN # after the install, because npm ci empties node_modules
+        with:
+          path: <test-baseline's cache directory>
+          key: tests-${{ github.event.pull_request.base.sha || github.sha }}
       - run: <check>
 
   <app>-e2e:
@@ -143,7 +149,7 @@ can edit the reviewer that's reviewing it. Two defences:
   - the checker script and its config
   - CI workflows
   - lint, format and type configs, and the format-on-edit hooks
-  - the test baseline, and any legacy suppression allowlist
+  - the test-baseline script, and any legacy suppression allowlist
   - AGENTS.md (its completeness block feeds every reviewer)
   - the review skill and bot configs
   - CODEOWNERS itself
@@ -173,22 +179,23 @@ Start from `assets/review-skill-template.md`.
 **Name**: `<repo>-review` (for example `acme-web-review`). Avoid a bare
 `review`, which collides with built-in commands in some tools.
 
-**Location**: wherever the repo already keeps skills. Otherwise use
-`.claude/skills/<repo>-review/`, which the most tools read. Check the current
-docs; common locations are:
+**Location**: wherever the repo already keeps skills; otherwise
+`.claude/skills/<repo>-review/`. No single folder is read by every tool
+(`toolchains.md`, "Agent tools"), so keep one real copy and link to it from the
+folders the other tools need:
 
-| Tool                                   | Reads project skills from                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| Claude Code                            | `.claude/skills/<name>/SKILL.md`                                                      |
-| Cursor                                 | `.agents/skills/`, `.cursor/skills/`, and also `.claude/skills/` and `.codex/skills/` |
-| Codex                                  | `.agents/skills/`                                                                     |
-| GitHub Copilot (including code review) | agent skills in the repo; check its docs for the directories                          |
+```bash
+mkdir -p .agents/skills
+ln -s ../../.claude/skills/<repo>-review .agents/skills/<repo>-review
+```
 
-If the repo shows signs of a tool the chosen directory doesn't cover (for
-example `.codex/` with the skill in `.claude/skills/`), keep one real copy and
-add a symlink in that tool's directory. Skills usually live at the repo root,
-even for one app inside a monorepo; in that case the skill's description names
-the app path.
+Together, those two folders cover Claude Code, Cursor, Codex, Copilot and Gemini
+CLI. If people work on the repo in Windows, git may check the link out as a
+plain text file. In that case commit a second copy instead, and have the `sync`
+rule compare the two files in full.
+
+Skills usually live at the repo root, even for one app inside a monorepo; in
+that case the skill's description names the app path.
 
 **Filling it in**: every `{{placeholder}}` is filled when you generate the
 skill. Values only known at review time (the PR number, the changed paths) are
@@ -204,13 +211,14 @@ written as `<pr-number>` and `<paths>`, and they stay in the generated skill.
 | `{{nested rules}}`                                       | 3.6: each nested AGENTS.md, and what it covers                                                                                                                |
 | `{{skip markers}}`, `{{suppression syntax}}`             | `toolchains.md`, for the repo's languages                                                                                                                     |
 | `{{test levels}}`                                        | the completeness checklist in AGENTS.md                                                                                                                       |
-| `{{baseline file}}`, `{{hotspots}}`                      | 3.2; the audit                                                                                                                                                |
+| `{{hotspots}}`                                           | the audit                                                                                                                                                     |
 | `{{domain edges}}`, `{{hazards}}`                        | the audit: where bugs have clustered (`git log --grep=fix --name-only` per path), concurrency and realtime paths, auth, data migrations, money, time zones    |
 | `{{unenforced conventions}}`                             | repo conventions that no check enforces yet                                                                                                                   |
 | The `completeness` sync block                            | paste it from AGENTS.md                                                                                                                                       |
 
-When you're done, grep the generated skill for `{{`; nothing should remain. Keep
-it under ~150 lines. Leave the `sync` markers in place, because the bot configs
+When you're done, grep the generated skill for `{{`; nothing should remain. Fill
+in the template's sections without adding new ones, so it stays close to the
+template's length. Leave the `sync` markers in place, because the bot configs
 copy those blocks.
 
 **Dry-run it** (Phase 4, step 11). Seed a small diff with one problem the checks
@@ -290,25 +298,87 @@ reviews:
 `anthropics/claude-code-action` with `prompt: "/<repo>-review <pr-number>"`,
 where `<pr-number>` is `${{ github.event.pull_request.number }}`.
 
-- **Put it in the same workflow as `<app>-check`**, with `needs: [<app>-check]`
-  and `if: github.event_name == 'pull_request'`, so it only reviews green PRs
-  (the workflow also runs on pushes to the default branch, which have no PR to
-  review). Give the workflow's `pull_request` trigger
-  `types: [opened, synchronize, reopened, ready_for_review]`, and add
-  `github.event.action != 'synchronize'` to the review job's `if:`, so it
-  reviews when a PR opens or becomes ready, not on every push.
+- **Put it in the same workflow as `<app>-check`**, with `needs: [<app>-check]`,
+  so it only reviews green PRs. Its `if:` (below) leaves out pushes to the
+  default branch, which have no PR to review; drafts, which are reviewed once
+  they're ready; and PRs from forks and bots, which the action turns away by
+  default. List forks and bots in the final report as PRs a person has to
+  review. Give the workflow's `pull_request` trigger
+  `types: [opened, synchronize, reopened, ready_for_review]`.
+- **Review each PR once, but never miss one.** Reviewing every push is slow and
+  expensive. Skipping every push is worse: when the first `check` fails, or a
+  new push cancels a review that's still running, the push that follows is the
+  only chance to review the PR. So on a push, skip the review only if this PR
+  already has one. The review skill starts its summary comment with
+  `<!-- <repo>-review -->`, and the job looks for that marker in comments
+  written by a bot, so a PR's author can't fake it:
+
+  ```yaml
+  <app>-review:
+    needs: [<app>-check]
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !endsWith(github.actor, '[bot]')
+    runs-on: ubuntu-latest
+    permissions: <as the action's docs say>
+    steps:
+      - id: previous
+        if: github.event.action == 'synchronize'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          reviews=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- <repo>-review -->"))) | .id')
+          if [ -n "$reviews" ]; then echo "reviewed=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.previous.outputs.reviewed != 'true'
+        uses: actions/checkout@vN
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - id: reviewer
+        if: steps.previous.outputs.reviewed != 'true'
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          if ! git cat-file -e "$BASE:<skill dir>/SKILL.md" 2> /dev/null; then
+            echo "::notice::Not reviewed: the review skill isn't on $BASE yet."
+            exit 0
+          fi
+          for path in <skill dir> <each AGENTS.md> <bot configs>; do
+            rm -rf "$path"
+            if git cat-file -e "$BASE:$path" 2> /dev/null; then git checkout "$BASE" -- "$path"; fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.reviewer.outputs.ready == 'true'
+        uses: anthropics/claude-code-action@vN
+        with:
+          prompt: /<repo>-review ${{ github.event.pull_request.number }}
+          claude_args: |
+            --permission-mode default
+            --allowedTools "<the list below>"
+          <credentials, as the action's docs say>
+  ```
+
 - **Run no PR code in this job.** It reads, and never runs `check`, tests or
   scripts from the PR, so its secrets are never exposed to code from a PR. The
   template's CI mode tells the skill to prove suspicions with reproduction steps
   rather than by running code.
 - **Read the PR, but trust the base.** Check out the PR head with enough history
-  to reach the base. Then restore the reviewer's instructions from the base
-  branch, so a PR can't rewrite its own reviewer:
-  `git checkout origin/<base> -- <skill dir> <agents-md> <bot configs>`.
-- **Allow exactly the tools the skill needs** through `claude_args`
-  (`--allowedTools`): read-only `gh pr` and `gh api` calls, read-only `git`
-  commands, file reading and search, and the inline-comment tool if it posts
-  comments.
+  to reach the base. Then replace the reviewer's instructions (the skill, every
+  AGENTS.md and the bot configs) with the base branch's copies, so a PR can't
+  rewrite its own reviewer. On the PR that adds the review skill, the base has
+  no copy to trust, so skip the review and say so. The final report should
+  mention that this first PR needs a person to review it.
+- **Allow exactly the tools the skill needs**, with `--allowedTools` and
+  `--permission-mode default` together in `claude_args`. Without the second one
+  the list isn't a limit: the action's default mode can also run commands that
+  aren't on it. The skill needs file reading and search, `git diff`, `git log`
+  and `git show`, `gh pr view`, `gh pr diff` and `gh pr checks`, `gh pr comment`
+  for the summary, and the inline-comment tool if it posts comments. `gh api`
+  can also write, so allow only the one full command the skill uses to list a
+  PR's comments, never `gh api:*`.
 - **Set job permissions as the action's docs say.** Its review example
   authenticates through the Claude GitHub App (`id-token: write`) with read-only
   repository permissions.

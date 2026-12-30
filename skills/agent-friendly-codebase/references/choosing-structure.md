@@ -206,7 +206,8 @@ Pick one rule, enforce it, and fit it to the language. The tests written first
 
 E2E tests for a feature's flows live in that feature's `tests/` folder where the
 runner allows it; otherwise in one e2e folder with a file per feature. Shared
-e2e helpers go in the shared test infrastructure folder.
+e2e helpers go in the shared test infrastructure folder. Tests for the entry
+layer (routing, startup) go in a `tests/` folder next to it.
 
 Give each runner its own suffix or directory (for example, `.test.` for unit
 tests and `.spec.` for e2e in JS, or `tests/unit/` and `tests/e2e/` in Python)
