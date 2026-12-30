@@ -8,6 +8,9 @@ Agent skills intended for public use.
 npx skills add ctnicholas/skills
 ```
 
+Type `/agent-friendly-codebase` to run that skill. Agents won't start it on
+their own, because it restructures the whole repo.
+
 ## List
 
 | Name                                                                                                       | Description                                                                                                                                                                  |

@@ -90,7 +90,13 @@ jobs:
         working-directory: <app>
     steps:
       - uses: actions/checkout@vN
+        with:
+          fetch-depth: 0 # test-baseline compares with the base branch
       - <set up the runtime, with dependency caching>
+      - uses: actions/cache@vN
+        with:
+          path: <test-baseline's cache directory>
+          key: tests-${{ github.event.pull_request.base.sha || github.sha }}
       - run: <install from the lockfile, e.g. npm ci>
       - run: <check>
 
@@ -143,7 +149,7 @@ can edit the reviewer that's reviewing it. Two defences:
   - the checker script and its config
   - CI workflows
   - lint, format and type configs, and the format-on-edit hooks
-  - the test baseline, and any legacy suppression allowlist
+  - the test-baseline script, and any legacy suppression allowlist
   - AGENTS.md (its completeness block feeds every reviewer)
   - the review skill and bot configs
   - CODEOWNERS itself
@@ -204,7 +210,7 @@ written as `<pr-number>` and `<paths>`, and they stay in the generated skill.
 | `{{nested rules}}`                                       | 3.6: each nested AGENTS.md, and what it covers                                                                                                                |
 | `{{skip markers}}`, `{{suppression syntax}}`             | `toolchains.md`, for the repo's languages                                                                                                                     |
 | `{{test levels}}`                                        | the completeness checklist in AGENTS.md                                                                                                                       |
-| `{{baseline file}}`, `{{hotspots}}`                      | 3.2; the audit                                                                                                                                                |
+| `{{hotspots}}`                                           | the audit                                                                                                                                                     |
 | `{{domain edges}}`, `{{hazards}}`                        | the audit: where bugs have clustered (`git log --grep=fix --name-only` per path), concurrency and realtime paths, auth, data migrations, money, time zones    |
 | `{{unenforced conventions}}`                             | repo conventions that no check enforces yet                                                                                                                   |
 | The `completeness` sync block                            | paste it from AGENTS.md                                                                                                                                       |
@@ -294,9 +300,37 @@ where `<pr-number>` is `${{ github.event.pull_request.number }}`.
   and `if: github.event_name == 'pull_request'`, so it only reviews green PRs
   (the workflow also runs on pushes to the default branch, which have no PR to
   review). Give the workflow's `pull_request` trigger
-  `types: [opened, synchronize, reopened, ready_for_review]`, and add
-  `github.event.action != 'synchronize'` to the review job's `if:`, so it
-  reviews when a PR opens or becomes ready, not on every push.
+  `types: [opened, synchronize, reopened, ready_for_review]`.
+- **Review each PR once, but never miss one.** Reviewing every push is slow and
+  expensive. Skipping every push is worse: when the first `check` fails, or a
+  new push cancels a review that's still running, the push that follows is the
+  only chance to review the PR. So on a push, skip the review only if this PR
+  already has one. The review skill starts its summary comment with
+  `<!-- <repo>-review -->`, and the job looks for that marker in comments
+  written by a bot, so a PR's author can't fake it:
+
+  ```yaml
+  <app>-review:
+    needs: [<app>-check]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: <as the action's docs say>
+    steps:
+      - id: previous
+        if: github.event.action == 'synchronize'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          reviews=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- <repo>-review -->"))) | .id')
+          if [ -n "$reviews" ]; then echo "reviewed=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.previous.outputs.reviewed != 'true'
+        uses: actions/checkout@vN
+      - if: steps.previous.outputs.reviewed != 'true'
+        uses: anthropics/claude-code-action@vN
+  ```
+
 - **Run no PR code in this job.** It reads, and never runs `check`, tests or
   scripts from the PR, so its secrets are never exposed to code from a PR. The
   template's CI mode tells the skill to prove suspicions with reproduction steps
@@ -307,8 +341,8 @@ where `<pr-number>` is `${{ github.event.pull_request.number }}`.
   `git checkout origin/<base> -- <skill dir> <agents-md> <bot configs>`.
 - **Allow exactly the tools the skill needs** through `claude_args`
   (`--allowedTools`): read-only `gh pr` and `gh api` calls, read-only `git`
-  commands, file reading and search, and the inline-comment tool if it posts
-  comments.
+  commands, file reading and search, `gh pr comment` for the summary comment,
+  and the inline-comment tool if it posts comments.
 - **Set job permissions as the action's docs say.** Its review example
   authenticates through the Claude GitHub App (`id-token: write`) with read-only
   repository permissions.

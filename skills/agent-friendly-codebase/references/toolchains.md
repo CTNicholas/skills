@@ -39,7 +39,7 @@ Agents discover commands where the ecosystem keeps them, so put `check` there:
 | JVM       | hook into Gradle's `check` task (or the Maven `verify` lifecycle), which is already the convention                                  |
 | Others    | a Makefile or justfile at the root                                                                                                  |
 
-Role names in SKILL.md (`check`, `check-feature`, `fix`, `structure`…) are
+Role names in `implement.md` (`check`, `check-feature`, `fix`, `structure`…) are
 abstract. Name them the way the runner expects, and always document the literal
 invocation in AGENTS.md:
 

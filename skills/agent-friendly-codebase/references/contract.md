@@ -196,15 +196,14 @@ List only what `<check>` can't verify.
 - **Structure check**: the message names the file, line, rule and fix. Fix the
   structure; never widen the rule.
 - **Baseline**: fewer tests means you deleted a test or broke test discovery.
-  Restore it, or lower the baseline by hand _and say so in the PR_. "Stale" in
-  CI means the count rose: run `<test-baseline>` locally and commit the file. On
-  a merge conflict in the baseline file, take the larger numbers and rerun.
+  Restore it. If you removed tests on purpose, add a `Tests-removed: <n> <why>`
+  trailer to a commit _and say so in the PR_.
 - **E2E**: open the runner's failure artefacts (traces, screenshots, logs)
   before changing any code, then rerun the single spec.
 - **Lint**: fix the code. A single-line suppression with an inline reason is a
   last resort.
 - **A gate seems wrong**: say so in the PR. Don't edit checker rules, lint
-  config, the baseline or CI to get to green.
+  config, the baseline script or CI to get to green.
 
 **Cannot be verified locally**: list the cloud-only flows, which tests skip
 locally, and the exact command that runs them with real keys. Agents report

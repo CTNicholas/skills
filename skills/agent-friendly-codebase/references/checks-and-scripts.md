@@ -116,28 +116,37 @@ ignores the tests written first (Phase 3.2) until their feature has moved. So
 
 ## 3. Test baseline
 
-Exposed as the `test-baseline` role (`test:baseline` in npm). The baseline is
-first committed in Phase 3.2, once the tests written before the move are green.
+Exposed as the `test-baseline` role (`test:baseline` in npm). It runs the tests,
+then fails if there are fewer of them than on the commit this work started from.
+Don't commit the counts to a file: every branch that adds tests would edit the
+same line, so parallel agents would conflict on it.
 
-- A committed file (for example, `tests/baseline.json`) holds
-  `{ "<runner>": { "files": n, "tests": n } }` for each runner.
-- Run the tests with the runner's machine-readable output and read the counts
-  (`toolchains.md` lists the fields for each runner). For e2e runners with a
-  `--list` mode, use it, so the count needs no browser.
-- **Fewer than the baseline → fail** with: "tests may only be removed
-  deliberately; lower the baseline by hand and say so in the PR".
-- **More than the baseline, run locally → rewrite the file** and print "baseline
-  raised to N; commit tests/baseline.json".
-- **More than the baseline, run in CI (`CI` env var set) → fail** with "stale
-  baseline: run `<test-baseline>` locally and commit the file". Otherwise
-  nothing makes anyone commit the higher count, and the ratchet slips.
-- `--check` never writes, in any environment. Use it during audits and anywhere
-  the tree must stay untouched.
+- **Base commit**: `git merge-base HEAD origin/<default-branch>` (the local
+  default branch if there's no remote), or whatever `--base <ref>` names. The
+  migration passes the commit from Phase 3.2.
+- **Counts for HEAD**: run the tests with the runner's machine-readable output
+  and read the counts (`toolchains.md` lists the fields for each runner). For
+  e2e runners with a `--list` mode, use it, so the count needs no browser.
+- **Counts for the base**: check the base commit out in a temporary
+  `git worktree` outside the repo, count there, then remove it. Prefer the
+  runner's list mode; run the tests only if it has none. Reuse the installed
+  dependencies when the lockfile hasn't changed, and install otherwise. A runner
+  the base doesn't have yet counts as 0. If the base can't be counted for any
+  other reason, fail and say why.
+- **Cache the base counts** in an ignored directory, in a file named after the
+  commit, so each base is counted once. When HEAD is the base commit (the
+  default branch), there's nothing to compare: save HEAD's counts there and say
+  so.
+- **Fewer than the base → fail** with both numbers for the runner: "unit: 41
+  tests, but 44 on the base commit. Fix: restore the missing tests. If you
+  removed them on purpose, add a `Tests-removed: 3 <why>` trailer to a commit
+  and say so in the PR".
+- **Deliberate removals**: add up the trailers between the base and HEAD
+  (`git log <base>..HEAD --format='%(trailers:key=Tests-removed,valueonly)'`)
+  and allow that many fewer. A trailer with no reason fails.
+- **It needs history.** On a shallow clone, fail with the command that fetches
+  the rest, rather than skipping the comparison.
 - Never repeat the counts in prose.
-- **Parallel agents**: two branches that both add tests will conflict on this
-  file. The documented resolution is to take the larger numbers, then rerun
-  `test-baseline`. In high-concurrency repos, CI can instead compare the head
-  count with the base branch's count, and skip the committed file entirely.
 
 ## 4. Format on edit
 
@@ -206,9 +215,8 @@ or `just new-feature orders "Place, track and cancel orders."`).
   for it, describe the behaviour in FEATURE.md, write the first real test,
   import the feature only through its public surface, run `check`.
 - Verify in a throwaway worktree: scaffold, run the full `check`, then discard
-  the worktree (deleting by hand would leave the raised test baseline behind). A
-  `check-scaffold` step can do the same in a temporary directory in CI, so the
-  templates can't drift away from the rules.
+  the worktree. A `check-scaffold` step can do the same in CI, so the templates
+  can't drift away from the rules.
 
 ## 7. Graph and owner lookups
 

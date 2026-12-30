@@ -101,13 +101,13 @@ or _suspected_.
   from code, or a file list.
 - Hotspot files ({{hotspots}}) are touched only when there's no local
   alternative.
-- No tests skipped ({{skip markers}}) or weakened, and `{{baseline file}}` isn't
-  lowered, unless the PR says why. Conditional skips for cloud-only services
-  listed in AGENTS.md are fine.
+- No tests deleted, skipped ({{skip markers}}) or weakened unless the PR says
+  why. Every `Tests-removed:` commit trailer has a reason that holds up.
+  Conditional skips for cloud-only services listed in AGENTS.md are fine.
 - New suppressions ({{suppression syntax}}) have reasons that hold up.
 - Changes to the gates (checker and its config, lint, format or type config,
-  baseline, CI, format hooks, CODEOWNERS, this skill, bot configs) are called
-  out and justified. A gate loosened to get to green is blocking.
+  baseline script, CI, format hooks, CODEOWNERS, this skill, bot configs) are
+  called out and justified. A gate loosened to get to green is blocking.
 - {{unenforced conventions}}
 
 ### Ignore
@@ -162,7 +162,9 @@ Not verified
 - If you find nothing, write "Verdict: approve" and list what you checked. Don't
   invent findings to look thorough.
 - When running in CI with a comment tool available, post each finding as an
-  inline comment on its line, and the verdict as one summary comment.
+  inline comment on its line, and the verdict as one summary comment that starts
+  with `<!-- {{repo-slug}}-review -->`. Post it even when there's nothing to
+  fix: CI uses it to tell that this PR has been reviewed.
 
 ## 6. Make this list shrink
 
