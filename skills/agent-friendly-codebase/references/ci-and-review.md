@@ -93,11 +93,11 @@ jobs:
         with:
           fetch-depth: 0 # test-baseline compares with the base branch
       - <set up the runtime, with dependency caching>
-      - uses: actions/cache@vN
+      - run: <install from the lockfile, e.g. npm ci>
+      - uses: actions/cache@vN # after the install, because npm ci empties node_modules
         with:
           path: <test-baseline's cache directory>
           key: tests-${{ github.event.pull_request.base.sha || github.sha }}
-      - run: <install from the lockfile, e.g. npm ci>
       - run: <check>
 
   <app>-e2e:
@@ -296,10 +296,12 @@ reviews:
 `anthropics/claude-code-action` with `prompt: "/<repo>-review <pr-number>"`,
 where `<pr-number>` is `${{ github.event.pull_request.number }}`.
 
-- **Put it in the same workflow as `<app>-check`**, with `needs: [<app>-check]`
-  and `if: github.event_name == 'pull_request'`, so it only reviews green PRs
-  (the workflow also runs on pushes to the default branch, which have no PR to
-  review). Give the workflow's `pull_request` trigger
+- **Put it in the same workflow as `<app>-check`**, with `needs: [<app>-check]`,
+  so it only reviews green PRs. Its `if:` (below) leaves out pushes to the
+  default branch, which have no PR to review; drafts, which are reviewed once
+  they're ready; and PRs from forks and bots, which the action turns away by
+  default. List forks and bots in the final report as PRs a person has to
+  review. Give the workflow's `pull_request` trigger
   `types: [opened, synchronize, reopened, ready_for_review]`.
 - **Review each PR once, but never miss one.** Reviewing every push is slow and
   expensive. Skipping every push is worse: when the first `check` fails, or a
@@ -312,7 +314,10 @@ where `<pr-number>` is `${{ github.event.pull_request.number }}`.
   ```yaml
   <app>-review:
     needs: [<app>-check]
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !endsWith(github.actor, '[bot]')
     runs-on: ubuntu-latest
     permissions: <as the action's docs say>
     steps:
