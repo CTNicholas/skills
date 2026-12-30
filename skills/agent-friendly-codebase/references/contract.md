@@ -17,7 +17,6 @@
 | Layout, dependency rules, anatomy, how to verify                                       | `AGENTS.md` (read on every task, short)              | the checker; review                                        |
 | Which features, blocks and core modules exist, one line each, and what users call them | `FEATURE_MAP.md` (a separate file next to AGENTS.md) | the checker (`feature-map` rule); review for "Also called" |
 | What a feature does, as a user would see it                                            | that feature's `FEATURE.md`                          | the review skill                                           |
-| Which files a feature has, one line each                                               | `FEATURE.md`'s `## Files` section                    | the checker (`feature-files` rule)                         |
 | Rules for some paths only (tests, migrations, one package)                             | a nested `AGENTS.md` in that folder                  | the review skill                                           |
 | Who depends on whom; who owns a file                                                   | nowhere: `graph`, `owner`                            | computed                                                   |
 | Counts (tests, files, suppressions, features)                                          | nowhere: commands print them                         | computed                                                   |
@@ -79,7 +78,7 @@ the owning feature and its FEATURE.md.
 a server-only folder if client and server code share this tree>
 
 - Tests: <placement rule; which suffix or directory belongs to which runner>.
-- FEATURE.md: observable behaviour by sub-feature, ending with `## Files`.
+- FEATURE.md: observable behaviour by sub-feature.
 - Check FEATURE_MAP.md's shared code tables before writing a helper; core may
   already have it.
 
@@ -225,17 +224,11 @@ row in FEATURE_MAP.md, and the checker compares them.>
 
 - <Observable behaviour, as a user would describe it.>
 - <Edge behaviour: what happens when empty, offline, unauthorised…>
-
-## Files
-
-- `<file>`: <one-line purpose>
-- `tests/<file>`: <what it covers>
 ```
 
 Describe behaviour, not implementation. Never include counts or constants copied
-from the code: they drift, and the code is the source of truth for them. The
-`## Files` list is the one file list that's allowed, because each line adds a
-purpose and the checker keeps it complete. Parallel agents each edit their own
+from the code: they drift, and the code is the source of truth for them.
+Do not include a file list. Parallel agents each edit their own
 feature's FEATURE.md, so these docs don't become hotspots.
 
 ## 5. FEATURE_MAP.md
@@ -332,7 +325,7 @@ that owns a file, run `<owner> <path>`.
 
 ### What never goes in it
 
-- file lists (they belong in FEATURE.md's `## Files`)
+- file lists
 - dependencies between features (`<graph>` prints them)
 - counts of anything
 - behaviour beyond the one sentence (it belongs in FEATURE.md)
