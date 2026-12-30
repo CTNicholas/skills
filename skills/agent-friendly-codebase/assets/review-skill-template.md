@@ -28,15 +28,16 @@ findings on them.
 - Working tree: `git diff HEAD` and `git status --porcelain` (to see new files)
 
 Read the PR description: what does it claim to do? You'll check that claim. Map
-the touched files to features with `{{owner}} <paths>`.
+the touched files to features with `{{owner}} <paths>`; in CI, use
+`{{feature map}}` instead.
 
 If the PR already has review comments, don't repeat findings that were already
 raised. Inline comments aren't in `gh pr view`; fetch them with
 `gh api repos/{owner}/{repo}/pulls/<pr-number>/comments --paginate`.
 
-**In CI**, run no code from the PR: no `{{check}}`, no tests, no scripts. Read
-only, and prove suspicions with exact reproduction steps instead of a failing
-test.
+**In CI**, run no code from the PR: no `{{check}}`, no tests, no scripts,
+including the ones named in the steps below. Read only, and prove suspicions
+with exact reproduction steps instead of a failing test.
 
 ## 2. Gate on the checks
 
@@ -55,7 +56,8 @@ test.
 - `{{feature map}}`, especially the shared code tables, to spot new helpers that
   duplicate existing ones
 - The FEATURE.md of every touched feature, and of every feature whose public
-  surface it changed (`{{graph}} <feature> --reverse` lists them)
+  surface it changed (`{{graph}} <feature> --reverse` lists them; in CI, search
+  for imports of its public surface instead)
 - Nested AGENTS.md files for the touched paths: {{nested rules}}
 - `{{worked example}}`, for what a complete change looks like
 

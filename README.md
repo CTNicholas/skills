@@ -8,8 +8,12 @@ Agent skills intended for public use.
 npx skills add ctnicholas/skills
 ```
 
-Type `/agent-friendly-codebase` to run that skill. Agents won't start it on
-their own, because it restructures the whole repo.
+The skills work in Claude Code, Cursor, Codex, GitHub Copilot and other tools
+that support agent skills.
+
+To run `agent-friendly-codebase`, type `/agent-friendly-codebase`, or
+`$agent-friendly-codebase` in Codex. Agents won't start it on their own, because
+it restructures the whole repo.
 
 ## List
 

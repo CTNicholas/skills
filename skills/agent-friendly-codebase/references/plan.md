@@ -77,6 +77,9 @@ them.
    test names)<; CLAUDE.md folded into AGENTS.md and deleted>.
 7. AGENTS.md, a scaffolder, CI and the review skill<, plus <reviewer> config>.
 
+<Before you say yes: allow <what the audit found blocked>, or the run will stop
+partway to ask for it.>
+
 Predicted locality after the move: <y>%. <Anything unusual: an ambiguous file, a
 big hotspot, open branches that will conflict.>
 ```

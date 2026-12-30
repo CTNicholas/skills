@@ -13,11 +13,18 @@ with evidence (paths and command output):
 - **CI**: which workflows exist, whether they cover this code path, whether any
   check is a required status (rulesets or branch protection, via `gh api` when
   you have access), and whether CODEOWNERS exists.
-- **Agent tooling**: `AGENTS.md`, `CLAUDE.md`, `.claude/` (settings, hooks,
-  skills), `.cursor/` (rules, hooks, `BUGBOT.md`), `.codex/`, `.agents/skills/`,
-  `.github/copilot-instructions.md`, `.github/instructions/`,
-  `.coderabbit.yaml`. Note whether agent edits are already formatted
-  automatically (post-edit hooks), and which AI reviewer, if any, is configured.
+- **Agent tooling**: `AGENTS.md`, `CLAUDE.md` (also `.claude/CLAUDE.md`,
+  `CLAUDE.local.md`, and any in a parent folder), `GEMINI.md`, `.claude/`
+  (settings, hooks, skills), `.cursor/` (rules, hooks, `BUGBOT.md`), `.codex/`,
+  `.agents/skills/`, `.github/copilot-instructions.md`, `.github/instructions/`,
+  `.github/hooks/`, `.gemini/`, `.coderabbit.yaml`. Note whether agent edits are
+  already formatted automatically (post-edit hooks), and which AI reviewer, if
+  any, is configured.
+- **What this session may do**: the run commits, creates worktrees outside the
+  repo, installs packages, starts local servers, and writes to `.claude/`,
+  `.cursor/`, `.codex/` and `.agents/`. Note anything that's blocked or needs
+  approval each time. For example, Codex's default sandbox keeps `.git`,
+  `.agents` and `.codex` read-only, and blocks the network.
 - **Shape**: the current layout and where logic actually lives;
   framework-mandated directories; entry points (routes, handlers, commands,
   `main`); existing module or package boundaries and anything already enforcing

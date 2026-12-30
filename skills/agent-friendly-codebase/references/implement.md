@@ -10,10 +10,11 @@ commit.
   if the working tree has uncommitted changes.
 - **Plan file**: commit the approved plan as `AGENT_FRIENDLY_PLAN.md`. Add what
   later steps need from the audit (hotspots, hazards, the safety-net list,
-  today's test counts and locality), then a checkbox for each step from 3.0 to
-  3.11 and each feature. Tick a box in the commit that finishes it, and note any
-  call you make without asking. This is how the run survives a summary; Phase 4
-  deletes it.
+  today's test counts, and today's locality with the exact `cochange.py`
+  command), then a checkbox for each step from 3.0 to 3.11 and each feature.
+  Tick a box in the commit that finishes it, and note any call you make without
+  asking and any temporary worktree you create. This is how the run survives a
+  summary; Phase 4 deletes it.
 - **Commands**: name and invoke them the way the repo's task runner expects;
   `toolchains.md` has an invocation table per runner. Wire `typecheck`,
   `format-check`, `lint` and the existing tests into `check` now, and add `fix`
@@ -23,6 +24,10 @@ commit.
 - **Formatter**: if there's none, add the default one. If `format-check` fails
   on the current tree, reformat everything once, in its own commit, so the
   reformat doesn't bury real changes in review.
+- **Agent worktrees**: Claude Code puts its worktrees inside the repo, in
+  `.claude/worktrees/`. Ignore that folder in git, the linter, the formatter,
+  the test runner and the checker. Otherwise one agent's unfinished work fails
+  another agent's `check`.
 - **Format on edit**: unless agent edits are already formatted automatically,
   add the `format-changed` script (`checks-and-scripts.md` §4) and register it
   as a post-edit hook for each agent tool in use (`toolchains.md`,
@@ -30,8 +35,8 @@ commit.
   no post-edit hook rely on `fix` and on `format-check` in `check` and CI.
 - **AGENTS.md rules**: write the rules half now (layout, dependency rules,
   anatomy, conventions, verification; `contract.md` §2–3). Write anything
-  inventory-like later. If a `CLAUDE.md` exists, move anything still true into
-  AGENTS.md and delete it.
+  inventory-like later. Handle any `CLAUDE.md` as `contract.md` §1 says, because
+  it can hide AGENTS.md from Claude Code.
 
 The full set of roles:
 
@@ -118,7 +123,7 @@ Now that tests protect behaviour:
 - Create `FEATURE_MAP.md` next to AGENTS.md (`contract.md` §5), with an empty
   Features table between its markers, every planned feature in the "Not yet
   migrated" table (legacy path → target folder), and the same legacy paths in
-  the checker's config. The checker ignores legacy directories until they're
+  the checker's config. The checker ignores legacy paths until they're gone or
   empty.
 - Negative-test every rule: create a violation, confirm it fails with a message
   that says what to do, then remove it.
@@ -161,11 +166,12 @@ After the last checkpoint, delete the empty "Not yet migrated" table and run
   where it is, keep it in "Not yet migrated", and list it in the final report.
 - Behaviour must not change during the move. If a test fails after a move, the
   move is wrong, not the test.
-- Mechanical moves and comment stripping can go to cheaper subagents with exact
-  file lists. Verify their output mechanically, with a diff that ignores
-  comments, imports and whitespace. Known failure modes: blank lines left where
-  comments were (inside type definitions and empty `catch` blocks), behaviour
-  "fixed" to satisfy a test, and imports rewritten as deep paths.
+- Mechanical moves and comment stripping can go to cheaper subagents, if your
+  tool has them, with exact file lists. Verify their output mechanically, with a
+  diff that ignores comments, imports and whitespace. Known failure modes: blank
+  lines left where comments were (inside type definitions and empty `catch`
+  blocks), behaviour "fixed" to satisfy a test, and imports rewritten as deep
+  paths.
 
 ## 3.6 Contract docs
 
@@ -216,4 +222,6 @@ should become a check.
 
 Add `test-coverage`, but not as a gate. Agents run it on the feature they
 touched and read the unexecuted lines. A global threshold is easy to game and
-slows every run.
+slows every run. If the tests start the app as a separate process, collect that
+process's coverage too (for Node, run it under `c8` or set `NODE_V8_COVERAGE`);
+otherwise tested code shows as never run.

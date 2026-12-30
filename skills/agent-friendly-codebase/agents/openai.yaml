@@ -1,0 +1,8 @@
+interface:
+  display_name: "Agent-friendly codebase"
+  short_description: "Restructure a repo so many agents can work on it"
+  default_prompt:
+    "Use $agent-friendly-codebase to make this repo agent-friendly."
+
+policy:
+  allow_implicit_invocation: false

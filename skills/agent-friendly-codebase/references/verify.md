@@ -18,11 +18,14 @@ Run these and report the actual numbers:
 7. Two `check-all` runs at once, in two worktrees.
 8. A `dev-local` smoke test, and e2e with no keys in the environment (or mark
    them unverified if a local runtime was missing).
-9. Every new script, with bad arguments (usage is shown) and good arguments.
+9. Every new script except `format-changed` (step 6), with bad arguments (usage
+   is shown) and good arguments.
 10. CI: lint the workflow (`actionlint` if available).
 11. A review skill dry run, against a small seeded diff with two problems: a
     behaviour change with no `FEATURE.md` update, and a formatting error. Ask
-    for early feedback despite the red checks. It passes if the formatting error
+    for early feedback despite the red checks. Use a fresh session or a subagent
+    if you can, so the reviewer doesn't know what was seeded; otherwise do it
+    yourself, and say so in the report. It passes if the formatting error
     appears only under "Checks" and the `FEATURE.md` gap appears as a finding.
     Revert the diff.
 12. AGENTS.md covers: the definition of done, the commands and when to run them,
@@ -33,8 +36,12 @@ Run these and report the actual numbers:
     core module, and each row tells an agent something the tree can't.
 13. `cochange.py . --map <move map>` (the paths in history mapped to the final
     features), so the report has the predicted locality next to today's number.
+    Run it in a temporary worktree of the commit the branch started from, with
+    the audit's options: on the branch, it would count the migration's own
+    commits.
 14. Copy what the report needs from `AGENT_FRIENDLY_PLAN.md`, then delete the
-    file and commit. `git status`: clean, on `agent-friendly`, nothing pushed.
+    file and commit. Remove the temporary worktrees it lists. `git status`:
+    clean, on `agent-friendly`, nothing pushed.
 
 Then report:
 

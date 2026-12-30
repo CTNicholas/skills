@@ -26,7 +26,19 @@
 | Tooling quirks with no config line to sit on                                           | AGENTS.md "Tooling notes"                            | review                                                                                 |
 
 There's no `CLAUDE.md`: agents read `AGENTS.md`. If the repo has a `CLAUDE.md`,
-move anything still true into AGENTS.md and delete it, so there's one contract.
+a `.claude/CLAUDE.md` or a `GEMINI.md`, move anything still true into AGENTS.md
+and delete it, so there's one contract.
+
+By default, Claude Code ignores AGENTS.md when there's a `CLAUDE.md`,
+`.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or any folder
+above it, so one leftover file hides the whole contract. Two of them aren't
+yours to delete:
+
+- **A `CLAUDE.md` in a parent folder** (you're working on one app inside a
+  larger repo): next to each AGENTS.md you add, put a `CLAUDE.md` containing
+  only `@AGENTS.md`.
+- **A `CLAUDE.local.md`** is someone's personal file. Leave it, and say in the
+  final report that it stops Claude Code reading AGENTS.md for that person.
 
 AGENTS.md is read on every task, so every line costs context on every task.
 Leave out of it:
@@ -54,6 +66,9 @@ change is done when `<check>` is green (see Verification).>
 
 Start with [FEATURE_MAP.md](FEATURE_MAP.md) to find the feature that owns what
 you're changing, then read that feature's FEATURE.md.
+
+Before editing in one of these folders, read the AGENTS.md inside it: <paths of
+the nested AGENTS.md files; leave this line out if there are none>.
 
 ## Layout
 
@@ -338,9 +353,10 @@ that owns a file, run `<owner> <path>`.
   stop agents writing a second `formatDate`.
 - **Cross-cutting**: one line per pattern, never a list of instances. Say how
   API routes map to features; don't list the routes.
-- **Not yet migrated**: only while a migration is unfinished. It tells agents
-  where legacy code lives, and where it's going. Delete the section once it's
-  empty.
+- **Not yet migrated**: only while a migration is unfinished. Where a legacy
+  folder holds several features (`handlers/`), list files instead of the folder.
+  It tells agents where legacy code lives, and where it's going. Delete the
+  section once it's empty.
 
 ### What never goes in it
 
@@ -378,8 +394,7 @@ each with a one-line summary and a link to the package's map.
     than one
   - a link doesn't resolve
   - rows aren't sorted
-  - the "Not yet migrated" table and the checker's legacy-directory config
-    disagree
+  - the "Not yet migrated" table and the checker's legacy-path config disagree
 - The Features table is generated, so renaming or splitting a feature needs only
   its FEATURE.md and `<fix>`. The scaffolder writes the FEATURE.md and rebuilds
   the table, so a freshly scaffolded feature passes `check`.
@@ -397,6 +412,8 @@ contract short.
 
 - Keep each nested AGENTS.md to the rules for that folder. Don't repeat the root
   contract.
+- List every nested file near the top of the root AGENTS.md. Some tools don't
+  load them by themselves (Codex stops at the folder it was started in).
 - When a rule applies to a glob that spans folders (`**/*.spec.ts`), put it in
   the nested AGENTS.md of the folder most of those files live in, or in a short
   root section if they're scattered.

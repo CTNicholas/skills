@@ -166,8 +166,11 @@ def main():
         print(f"  {n:4d}  {x}  +  {y}")
 
     for map_path in a.map:
-        with open(map_path, encoding="utf-8") as fh:
-            mapping = json.load(fh)
+        try:
+            with open(map_path, encoding="utf-8") as fh:
+                mapping = json.load(fh)
+        except (OSError, ValueError) as err:
+            sys.exit(f"Can't read the map {map_path}: {err}")
         today_sets, cand_sets = [], []
         per_feature = collections.Counter()
         unmapped = collections.Counter()
