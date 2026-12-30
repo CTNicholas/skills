@@ -121,22 +121,25 @@ then fails if there are fewer of them than on the commit this work started from.
 Don't commit the counts to a file: every branch that adds tests would edit the
 same line, so parallel agents would conflict on it.
 
-- **Base commit**: `git merge-base HEAD origin/<default-branch>` (the local
-  default branch if there's no remote), or whatever `--base <ref>` names. The
-  migration passes the commit from Phase 3.2.
+- **Base commit**: `git merge-base HEAD origin/<default-branch>`, or whatever
+  `--base <ref>` names. Write the default branch's name into the script, because
+  `origin/HEAD` is often unset in clones and CI. Use the local branch if there's
+  no remote. The migration passes the commit from Phase 3.2.
 - **Counts for HEAD**: run the tests with the runner's machine-readable output
   and read the counts (`toolchains.md` lists the fields for each runner). For
   e2e runners with a `--list` mode, use it, so the count needs no browser.
 - **Counts for the base**: check the base commit out in a temporary
   `git worktree` outside the repo, count there, then remove it. Prefer the
   runner's list mode; run the tests only if it has none. Reuse the installed
-  dependencies when the lockfile hasn't changed, and install otherwise. A runner
-  the base doesn't have yet counts as 0. If the base can't be counted for any
-  other reason, fail and say why.
+  dependencies when the lockfile hasn't changed, and install otherwise (the one
+  time this script may use the network). A runner the base doesn't have yet
+  counts as 0. If the base can't be counted for any other reason, fail and say
+  why.
 - **Cache the base counts** in an ignored directory, in a file named after the
   commit, so each base is counted once. When HEAD is the base commit (the
-  default branch), there's nothing to compare: save HEAD's counts there and say
-  so.
+  default branch), there's nothing to compare: say so, and save HEAD's counts
+  there if the working tree is clean. Uncommitted tests would make the saved
+  count wrong.
 - **Fewer than the base → fail** with both numbers for the runner: "unit: 41
   tests, but 44 on the base commit. Fix: restore the missing tests. If you
   removed them on purpose, add a `Tests-removed: 3 <why>` trailer to a commit

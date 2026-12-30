@@ -86,9 +86,9 @@ Before any file moves:
   `tests/` if there are none). They move into feature folders in 3.5.
 - Run everything until it's green and stable (run e2e twice to catch flakes).
   Wire `test-baseline`, `e2e` and `check-all` (`checks-and-scripts.md` §3), then
-  commit. Note that commit in the plan file as the migration's test base: from
-  here on, `test-baseline --base <commit>` must pass, so the count can only go
-  up.
+  commit. Record that commit's hash in the plan file, in a small commit of its
+  own, as the migration's test base: from here on,
+  `test-baseline --base <commit>` must pass, so the count can only go up.
 
 ## 3.3 Linter and suppressions
 
